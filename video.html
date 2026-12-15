@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Free AI Script to Video Maker</title>
+  <style>
+    body {
+      font-family: sans-serif; background: #0f172a; color: white;
+      margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center;
+    }
+    .container { max-width: 600px; width: 100%; background: #1e293b; padding: 20px; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); }
+    h2 { margin-top: 0; color: #38bdf8; text-align: center; }
+    textarea {
+      width: 100%; height: 120px; border-radius: 10px; border: 1px solid #334155;
+      background: #0f172a; color: white; padding: 12px; font-size: 15px; box-sizing: border-box; resize: vertical;
+    }
+    .row { display: flex; gap: 10px; margin: 12px 0; flex-wrap: wrap; }
+    select, button {
+      padding: 12px 16px; border-radius: 10px; border: none; font-size: 15px; font-weight: bold; cursor: pointer;
+    }
+    select { background: #334155; color: white; flex: 1; }
+    #gen-btn { background: #2563eb; color: white; flex: 2; }
+    #gen-btn:disabled { background: #475569; cursor: not-allowed; }
+    canvas {
+      width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 12px;
+      margin-top: 15px; border: 2px solid #334155;
+    }
+    #download-link {
+      display: none; margin-top: 15px; text-align: center; background: #10b981;
+      color: #064e3b; padding: 12px; border-radius: 10px; text-decoration: none; font-weight: bold;
+    }
+    #status { text-align: center; margin-top: 10px; color: #fbbf24; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>🎬 Free Script-to-Video Maker</h2>
+    <textarea id="script" placeholder="Apni kahani ya script yahan likhein... (Jaise: Ek chota sa gaon tha. Wahan ek ladka rehta tha.)"></textarea>
+    
+    <div class="row">
+      <select id="lang">
+        <option value="hi-IN">Hindi Voice (हिंदी)</option>
+        <option value="en-US">English Voice</option>
+      </select>
+      <select id="theme">
+        <option value="space">🌌 Space Theme</option>
+        <option value="sunset">🌅 Sunset Theme</option>
+        <option value="cyber">⚡ Cyber Neon</option>
+      </select>
+    </div>
+
+    <div class="row">
+      <button id="gen-btn">🎥 Video + Voice Banayein</button>
+    </div>
+
+    <div id="status">Script likhein aur button dabayein</div>
+    <canvas id="canvas" width="854" height="480"></canvas>
+    <a id="download-link" download="my-ai-video.webm">⬇️ Video Download Karein</a>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const genBtn = document.getElementById('gen-btn');
+    const statusEl = document.getElementById('status');
+    const downloadLink = document.getElementById('download-link');
+
+    let animId;
+    let currentLine = "Aapka Video Yahan Dikhega";
+    let particles = Array.from({ length: 45 }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: Math.random() * 3 + 1,
+      dx: (Math.random() - 0.5) * 1.5,
+      dy: (Math.random() - 0.5) * 1.5
+    }));
+
+    function drawFrame(theme) {
+      const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+      if (theme === 'sunset') {
+        grad.addColorStop(0, '#7c2d12'); grad.addColorStop(1, '#db2777');
+      } else if (theme === 'cyber') {
+        grad.addColorStop(0, '#090d16'); grad.addColorStop(1, '#1e1b4b');
+      } else {
+        grad.addColorStop(0, '#020617'); grad.addColorStop(1, '#1e293b');
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Animated particles
+      ctx.fillStyle = 'rgba(255,255,255,0.4)';
+      particles.forEach(p => {
+        p.x += p.dx; p.y += p.dy;
+        if (p.x < 0 || p.x > canvas.width) p.dx *= -1;
+        if (p.y < 0 || p.y > canvas.height) p.dy *= -1;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+      });
+
+      // Subtitle box
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+      ctx.fillRect(40, canvas.height - 140, canvas.width - 80, 100);
+
+      // Wrap & Draw Text
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 26px sans-serif';
+      ctx.textAlign = 'center';
+      const words = currentLine.split(' ');
+      let line = '', y = canvas.height - 95;
+      for (let n = 0; n < words.length; n++) {
+        let testLine = line + words[n] + ' ';
+        if (ctx.measureText(testLine).width > canvas.width - 120 && n > 0) {
+          ctx.fillText(line, canvas.width / 2, y);
+          line = words[n] + ' ';
+          y += 34;
+        } else {
+          line = testLine;
+        }
+      }
+      ctx.fillText(line, canvas.width / 2, y);
+
+      animId = requestAnimationFrame(() => drawFrame(theme));
+    }
+
+    drawFrame('space');
+
+    genBtn.addEventListener('click', async () => {
+      const text = document.getElementById('script').value.trim();
+      if (!text) return alert("Pehle koi script likhein!");
+
+      const lang = document.getElementById('lang').value;
+      const theme = document.getElementById('theme').value;
+
+      genBtn.disabled = true;
+      downloadLink.style.display = 'none';
+      statusEl.textContent = "⏳ Video aur Voice ban raha hai... Kripya intezar karein";
+
+      cancelAnimationFrame(animId);
+      drawFrame(theme);
+
+      // Split script into sentences
+      const sentences = text.split(/[.।\n!?]+/).map(s => s.trim()).filter(Boolean);
+
+      // Start Canvas Recording
+      const stream = canvas.captureStream(30);
+      const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+      const chunks = [];
+      recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+      recorder.onstop = () => {
+        const blob = new Blob(chunks, { type: 'video/webm' });
+        downloadLink.href = URL.createObjectURL(blob);
+        downloadLink.style.display = 'block';
+        statusEl.textContent = "✅ Video Taiyar Hai! Neeche se download karein.";
+        genBtn.disabled = false;
+      };
+
+      recorder.start();
+
+      // Speak each sentence sequentially
+      for (let s of sentences) {
+        currentLine = s;
+        await new Promise(resolve => {
+          const utter = new SpeechSynthesisUtterance(s);
+          utter.lang = lang;
+          utter.rate = 0.95;
+          utter.onend = resolve;
+          utter.onerror = resolve;
+          window.speechSynthesis.speak(utter);
+          // Fallback timer in case speechSynthesis hangs on mobile
+          setTimeout(resolve, Math.max(2500, s.length * 95));
+        });
+      }
+
+      setTimeout(() => {
+        recorder.stop();
+        currentLine = "Video Complete!";
+      }, 800);
+    });
+  </script>
+</body>
+</html>
